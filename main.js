@@ -143,6 +143,27 @@ const getCellNumber = (CELL_SIZE) => {
     return { x, y };
 };
 
+const revealMines = (BOARD, CELL_SIZE) => {
+    const ROWS = BOARD.length;
+    const COLS = BOARD[0].length;
+    const GAP = 4;
+
+    for (let row = 0; row < ROWS; row++) {
+        for (let col = 0; col < COLS; col++) {
+            const CELL = BOARD[row][col];
+            if (CELL.isMine) {
+                r.DrawRectangle(
+                    row * CELL_SIZE + GAP,
+                    col * CELL_SIZE + GAP,
+                    CELL_SIZE - GAP,
+                    CELL_SIZE - GAP,
+                    r.RED,
+                );
+            }
+        }
+    }
+};
+
 const update = (world) => {
     const { BOARD, CELL_SIZE, GAME_STATE } = world;
 
@@ -163,12 +184,16 @@ const update = (world) => {
 };
 
 const draw = (world) => {
-    const { BOARD, CELL_SIZE,  } = world;
+    const { BOARD, CELL_SIZE, GAME_STATE } = world;
 
     r.BeginDrawing();
     r.ClearBackground(r.WHITE);
 
     drawBoard(BOARD, CELL_SIZE);
+
+    if (GAME_STATE.isOver) {
+        revealMines(BOARD, CELL_SIZE);
+    }
 
     r.EndDrawing();
 };
