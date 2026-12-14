@@ -62,35 +62,114 @@ const getNeighbors = (current, ROWS, COLS) => {
     return neighbors;
 };
 
+const countNearbyMines = (BOARD) => {
+    const ROWS = BOARD.length;
+    const COLS = BOARD[0].length;
+
+    for (let row = 0; row < ROWS; row++) {
+        for (let col = 0; col < COLS; col++) {
+            if (!BOARD[row][col].isMine) {
+                const neighbors = getNeighbors({ x: row, y: col }, ROWS, COLS);
+                let minecount = 0;
+                for (const n of neighbors) {
+                    if (BOARD[n.x][n.y].isMine) {
+                        minecount++;
+                    }
+                }
+                BOARD[row][col].value = minecount;
+            }
+        }
+    }
+
+    return BOARD;
+};
+
 const setup = () => {
     const WINDOW = { WIDTH: 500, HEIGHT: 500, TITLE: "MINE-SWEEPER", FPS: 60 };
-    const ROWS = 4;
-    const COLS = 4;
-    const MINE_COUNT = 5;
-    const CELL_WIDTH = WINDOW.WIDTH / COLS;
-    const CELL_HEIGHT = WINDOW.HEIGHT / ROWS;
+    const ROWS = 9;
+    const COLS = 9;
+    const MINE_COUNT = 10;
+    const CELL_SIZE = 50;
+    const GAME_STATE = { isOver: false };
 
-    let BOARD = createBoard(ROWS, COLS);
-    BOARD = layMines(BOARD, MINE_COUNT);
-
-    console.log(getNeighbors({ x: 2, y: 2 }, 5, 5));
-
-    // console.log(BOARD);
+    const BOARD = createBoard(ROWS, COLS);
+    layMines(BOARD, MINE_COUNT);
+    countNearbyMines(BOARD);
 
     r.SetTraceLogLevel(r.LOG_NONE);
     r.InitWindow(WINDOW.WIDTH, WINDOW.HEIGHT, WINDOW.TITLE);
     r.SetTargetFPS(WINDOW.FPS);
 
-    return { WINDOW };
+    return { WINDOW, BOARD, CELL_SIZE, GAME_STATE };
 };
 
-const update = () => {
-    // getNeighbors({ x: 2, y: 2 }, 5, 5);
+const drawBoard = (BOARD, CELL_SIZE) => {
+    const ROWS = BOARD.length;
+    const COLS = BOARD[0].length;
+    const GAP = 4;
+    const textOffset = 16;
+
+    for (let row = 0; row < ROWS; row++) {
+        for (let col = 0; col < COLS; col++) {
+            let color = r.DARKGRAY;
+            const CELL = BOARD[row][col];
+
+            r.DrawText(
+                `${CELL.value}`,
+                row * CELL_SIZE + textOffset,
+                col * CELL_SIZE + textOffset,
+                30,
+                r.BLUE,
+            );
+
+            if (!CELL.isRevealed) {
+                r.DrawRectangle(
+                    row * CELL_SIZE + GAP,
+                    col * CELL_SIZE + GAP,
+                    CELL_SIZE - GAP,
+                    CELL_SIZE - GAP,
+                    color,
+                );
+            }
+        }
+    }
+};
+
+const getCellNumber = (CELL_SIZE) => {
+    const mousePos = r.GetMousePosition();
+    const x = Math.ceil(mousePos.x / CELL_SIZE);
+    const y = Math.ceil(mousePos.y / CELL_SIZE);
+
+    return { x, y };
+};
+
+const update = (world) => {
+    const { BOARD, CELL_SIZE, GAME_STATE } = world;
+
+    if (GAME_STATE.isOver) {
+        return;
+    }
+
+    if (r.IsMouseButtonPressed(r.MOUSE_BUTTON_LEFT)) {
+        const cellNumber = getCellNumber(CELL_SIZE);
+        const CELL = BOARD[cellNumber.x - 1][cellNumber.y - 1];
+
+        CELL.isRevealed = true;
+
+        if (CELL.isMine) {
+            GAME_STATE.isOver = true;
+        }
+    }
 };
 
 const draw = (world) => {
+    const { BOARD, CELL_SIZE,  } = world;
+
     r.BeginDrawing();
     r.ClearBackground(r.WHITE);
+
+    drawBoard(BOARD, CELL_SIZE);
+
     r.EndDrawing();
 };
 
