@@ -151,6 +151,7 @@ const revealMines = (BOARD, CELL_SIZE) => {
     for (let row = 0; row < ROWS; row++) {
         for (let col = 0; col < COLS; col++) {
             const CELL = BOARD[row][col];
+
             if (CELL.isMine) {
                 r.DrawRectangle(
                     row * CELL_SIZE + GAP,
@@ -166,6 +167,8 @@ const revealMines = (BOARD, CELL_SIZE) => {
 
 const update = (world) => {
     const { BOARD, CELL_SIZE, GAME_STATE } = world;
+    const ROWS = BOARD.length;
+    const COLS = BOARD[0].length;
 
     if (GAME_STATE.isOver) {
         return;
@@ -174,8 +177,17 @@ const update = (world) => {
     if (r.IsMouseButtonPressed(r.MOUSE_BUTTON_LEFT)) {
         const cellNumber = getCellNumber(CELL_SIZE);
         const CELL = BOARD[cellNumber.x - 1][cellNumber.y - 1];
+        const C_INDEX = { x: cellNumber.x - 1, y: cellNumber.y - 1 };
 
-        CELL.isRevealed = true;
+        const neighbors = getNeighbors(C_INDEX, ROWS, COLS);
+        console.log(neighbors);
+
+        for (const neighbor of neighbors) {
+            if (!BOARD[neighbor.x][neighbor.y].isMine) {
+                BOARD[neighbor.x][neighbor.y].isRevealed = true;
+            }
+            CELL.isRevealed = true;
+        }
 
         if (CELL.isMine) {
             GAME_STATE.isOver = true;
