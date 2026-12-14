@@ -33,6 +33,51 @@ const layMines = (BOARD, MINE_COUNT) => {
     return BOARD;
 };
 
+const getNeighbors = (current, ROWS, COLS) => {
+    const left = { x: current.x - 1 < 0 ? 0 : current.x - 1, y: current.y };
+    const right = {
+        x: current.x + 1 > ROWS - 1 ? ROWS - 1 : current.x + 1,
+        y: current.y,
+    };
+
+    const top = { x: current.x, y: current.y - 1 < 0 ? 0 : current.y - 1 };
+    const bottom = {
+        x: current.x,
+        y: current.y + 1 > COLS - 1 ? COLS - 1 : current.y + 1,
+    };
+
+    const topLeft = {
+        x: current.x - 1 < 0 ? 0 : current.x - 1,
+        y: current.y - 1 < 0 ? 0 : current.y - 1,
+    };
+
+    const topRight = {
+        x: current.x + 1 > ROWS - 1 ? ROWS - 1 : current.x + 1,
+        y: current.y - 1 < 0 ? 0 : current.y - 1,
+    };
+
+    const bottomLeft = {
+        x: current.x - 1 < 0 ? 0 : current.x - 1,
+        y: current.y + 1 > COLS - 1 ? COLS - 1 : current.y + 1,
+    };
+
+    const bottomRight = {
+        x: current.x + 1 > ROWS - 1 ? ROWS - 1 : current.x + 1,
+        y: current.y + 1 > COLS - 1 ? COLS - 1 : current.y + 1,
+    };
+
+    return {
+        left,
+        right,
+        top,
+        bottom,
+        topLeft,
+        topRight,
+        bottomLeft,
+        bottomRight,
+    };
+};
+
 const setup = () => {
     const WINDOW = { WIDTH: 500, HEIGHT: 500, TITLE: "MINE-SWEEPER", FPS: 60 };
     const ROWS = 4;
