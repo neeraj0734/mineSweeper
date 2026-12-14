@@ -34,39 +34,16 @@ const layMines = (BOARD, MINE_COUNT) => {
 };
 
 const getNeighbors = (current, ROWS, COLS) => {
-    const left = { x: current.x - 1 < 0 ? 0 : current.x - 1, y: current.y };
-    const right = {
-        x: current.x + 1 > ROWS - 1 ? ROWS - 1 : current.x + 1,
-        y: current.y,
-    };
+    const left = { x: current.x - 1, y: current.y };
+    const right = { x: current.x + 1, y: current.y };
+    const top = { x: current.x, y: current.y - 1 };
+    const bottom = { x: current.x, y: current.y + 1 };
+    const topLeft = { x: current.x - 1, y: current.y - 1 };
+    const topRight = { x: current.x + 1, y: current.y - 1 };
+    const bottomLeft = { x: current.x - 1, y: current.y + 1 };
+    const bottomRight = { x: current.x + 1, y: current.y + 1 };
 
-    const top = { x: current.x, y: current.y - 1 < 0 ? 0 : current.y - 1 };
-    const bottom = {
-        x: current.x,
-        y: current.y + 1 > COLS - 1 ? COLS - 1 : current.y + 1,
-    };
-
-    const topLeft = {
-        x: current.x - 1 < 0 ? 0 : current.x - 1,
-        y: current.y - 1 < 0 ? 0 : current.y - 1,
-    };
-
-    const topRight = {
-        x: current.x + 1 > ROWS - 1 ? ROWS - 1 : current.x + 1,
-        y: current.y - 1 < 0 ? 0 : current.y - 1,
-    };
-
-    const bottomLeft = {
-        x: current.x - 1 < 0 ? 0 : current.x - 1,
-        y: current.y + 1 > COLS - 1 ? COLS - 1 : current.y + 1,
-    };
-
-    const bottomRight = {
-        x: current.x + 1 > ROWS - 1 ? ROWS - 1 : current.x + 1,
-        y: current.y + 1 > COLS - 1 ? COLS - 1 : current.y + 1,
-    };
-
-    return {
+    const neighbors = [
         left,
         right,
         top,
@@ -75,7 +52,14 @@ const getNeighbors = (current, ROWS, COLS) => {
         topRight,
         bottomLeft,
         bottomRight,
-    };
+    ].filter((ele) => {
+        if (ele.x < 0 || ele.y < 0 || ele.x > ROWS - 1 || ele.y > COLS - 1) {
+            return;
+        }
+        return ele;
+    });
+
+    return neighbors;
 };
 
 const setup = () => {
@@ -89,7 +73,9 @@ const setup = () => {
     let BOARD = createBoard(ROWS, COLS);
     BOARD = layMines(BOARD, MINE_COUNT);
 
-    console.log(BOARD);
+    console.log(getNeighbors({ x: 2, y: 2 }, 5, 5));
+
+    // console.log(BOARD);
 
     r.SetTraceLogLevel(r.LOG_NONE);
     r.InitWindow(WINDOW.WIDTH, WINDOW.HEIGHT, WINDOW.TITLE);
@@ -98,7 +84,9 @@ const setup = () => {
     return { WINDOW };
 };
 
-const update = () => {};
+const update = () => {
+    // getNeighbors({ x: 2, y: 2 }, 5, 5);
+};
 
 const draw = (world) => {
     r.BeginDrawing();
