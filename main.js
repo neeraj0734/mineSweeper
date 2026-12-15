@@ -1,31 +1,33 @@
 const r = require("raylib");
 
 const createBoard = (ROWS, COLS) => {
-    return Array.from({ length: COLS }, () =>
+    const grid = Array.from({ length: COLS }, () =>
         Array.from({ length: ROWS }, () => {
             return { value: 0, isRevealed: false, isMine: false };
         }),
     );
+
+    return { GRID: grid };
 };
 
 const getMineLocation = (rows, cols) => {
-    const x = Math.floor(Math.random() * rows);
-    const y = Math.floor(Math.random() * cols);
+    const x = r.GetRandomValue(0, rows - 1);
+    const y = r.GetRandomValue(0, cols - 1);
 
     return { x, y };
 };
 
-function minesCounter(BOARD, C_INDEX) {
-    const ROWS = BOARD.length;
-    const COLS = BOARD[0].length;
-    const CELL = BOARD[C_INDEX.x][C_INDEX.y];
+function minesCounter(GRID, C_INDEX) {
+    const ROWS = GRID.length;
+    const COLS = GRID[0].length;
+    const CELL = GRID[C_INDEX.x][C_INDEX.y];
 
     if (!CELL.isMine) {
         const neighbors = getNeighbors(C_INDEX, ROWS, COLS);
         let minecount = 0;
 
         for (const n of neighbors) {
-            if (BOARD[n.x][n.y].isMine) {
+            if (GRID[n.x][n.y].isMine) {
                 minecount++;
             }
         }
@@ -34,41 +36,41 @@ function minesCounter(BOARD, C_INDEX) {
     }
 }
 
-const mapper = (BOARD, func) => {
-    const ROWS = BOARD.length;
-    const COLS = BOARD[0].length;
+const mapper = (GRID, func) => {
+    const ROWS = GRID.length;
+    const COLS = GRID[0].length;
 
     for (let row = 0; row < ROWS; row++) {
         for (let col = 0; col < COLS; col++) {
             const C_INDX = { x: row, y: col };
 
-            func(BOARD, C_INDX);
+            func(GRID, C_INDX);
         }
     }
 };
 
-const resetBoard = (BOARD, C_INDEX) => {
-    const CELL = BOARD[C_INDEX.x][C_INDEX.y];
+const resetBoard = (GRID, C_INDEX) => {
+    const CELL = GRID[C_INDEX.x][C_INDEX.y];
     CELL.isRevealed = false;
     CELL.isMine = false;
 };
 
-const layMines = (BOARD, MINE_COUNT) => {
-    const rows = BOARD.length;
-    const cols = BOARD[0].length;
+const layMines = (BOARD) => {
+    const { GRID, MINE_COUNT } = BOARD;
+
+    const ROWS = GRID.length;
+    const COLS = GRID[0].length;
     let iteration = MINE_COUNT;
 
     for (let i = 0; i < iteration; i++) {
-        const loc = getMineLocation(rows, cols);
+        const loc = getMineLocation(ROWS, COLS);
 
-        if (BOARD[loc.x][loc.y].isMine) {
+        if (GRID[loc.x][loc.y].isMine) {
             iteration++;
         } else {
-            BOARD[loc.x][loc.y].isMine = true;
+            GRID[loc.x][loc.y].isMine = true;
         }
     }
-
-    return BOARD;
 };
 
 const getNeighbors = (current, ROWS, COLS) => {
@@ -101,17 +103,22 @@ const getNeighbors = (current, ROWS, COLS) => {
 };
 
 const setup = () => {
-    const WINDOW = { WIDTH: 500, HEIGHT: 500, TITLE: "MINE-SWEEPER", FPS: 60 };
-    const ROWS = 9;
-    const COLS = 9;
-    const MINE_COUNT = 10;
+    const WINDOW = { WIDTH: 600, HEIGHT: 600, TITLE: "MINE-SWEEPER", FPS: 60 };
+    const ROWS = 4;
+    const COLS = 4;
+    const MINE_COUNT = 1;
     const CELL_SIZE = 50;
     const GAME_STATE = { isOver: false, isWon: false };
 
     const BOARD = createBoard(ROWS, COLS);
-    layMines(BOARD, MINE_COUNT);
 
-    mapper(BOARD, minesCounter);
+    BOARD.MINE_COUNT = MINE_COUNT;
+    BOARD.REVEAL_CELL_COUNT = 0;
+    BOARD.TOTAL_CELLS = ROWS * COLS;
+
+    layMines(BOARD);
+
+    mapper(BOARD.GRID, minesCounter);
 
     r.SetTraceLogLevel(r.LOG_NONE);
     r.InitWindow(WINDOW.WIDTH, WINDOW.HEIGHT, WINDOW.TITLE);
@@ -120,12 +127,12 @@ const setup = () => {
     return { WINDOW, BOARD, CELL_SIZE, MINE_COUNT, GAME_STATE };
 };
 
-const drawBoard = (BOARD, CELL_SIZE) => {
+const drawBoard = (GRID, CELL_SIZE) => {
     const GAP = 4;
 
-    for (let row = 0; row < BOARD.length; row++) {
-        for (let col = 0; col < BOARD[0].length; col++) {
-            const CELL = BOARD[row][col];
+    for (let row = 0; row < GRID.length; row++) {
+        for (let col = 0; col < GRID[0].length; col++) {
+            const CELL = GRID[row][col];
             const SIZE = CELL_SIZE - GAP;
             const x = row * CELL_SIZE + GAP;
             const y = col * CELL_SIZE + GAP;
@@ -163,37 +170,42 @@ const getCellNumber = (CELL_SIZE) => {
     return cellNumber;
 };
 
-const revealMine = (BOARD, C_INDEX) => {
-    const CELL = BOARD[C_INDEX.x][C_INDEX.y];
+const revealMine = (GRID, C_INDEX) => {
+    const CELL = GRID[C_INDEX.x][C_INDEX.y];
 
     if (CELL.isMine) {
         CELL.isRevealed = true;
     }
 };
 
-const revealCells = (C_INDEX, BOARD) => {
-    const CELL = BOARD[C_INDEX.x][C_INDEX.y];
-    const ROWS = BOARD.length;
-    const COLS = BOARD[0].length;
+const revealCells = (BOARD, C_INDEX) => {
+    const { GRID } = BOARD;
+
+    const CELL = GRID[C_INDEX.x][C_INDEX.y];
+    const ROWS = GRID.length;
+    const COLS = GRID[0].length;
 
     if (CELL.isRevealed) return;
 
     CELL.isRevealed = true;
+    BOARD.REVEAL_CELL_COUNT += 1;
 
     if (CELL.value !== 0) return;
 
     const neighbors = getNeighbors(C_INDEX, ROWS, COLS);
 
     for (const neighbor of neighbors) {
-        revealCells(neighbor, BOARD);
+        revealCells(BOARD, neighbor);
     }
 
     return;
 };
 
 const handleCellClick = (BOARD, CELL_SIZE) => {
-    const ROWS = BOARD.length;
-    const COLS = BOARD[0].length;
+    const { GRID } = BOARD;
+
+    const ROWS = GRID.length;
+    const COLS = GRID[0].length;
 
     if (!r.IsMouseButtonPressed(r.MOUSE_BUTTON_LEFT)) return {};
 
@@ -201,21 +213,28 @@ const handleCellClick = (BOARD, CELL_SIZE) => {
 
     if (!isValidClick(cellNumber, ROWS, COLS)) return {};
 
-    const CELL = BOARD[cellNumber.x - 1][cellNumber.y - 1];
+    const CELL = GRID[cellNumber.x - 1][cellNumber.y - 1];
     const C_INDEX = { x: cellNumber.x - 1, y: cellNumber.y - 1 };
 
     return { CELL, C_INDEX };
 };
 
 const update = (world) => {
-    const { BOARD, CELL_SIZE, GAME_STATE, MINE_COUNT } = world;
+    const { BOARD, CELL_SIZE, GAME_STATE } = world;
+    const { MINE_COUNT, REVEAL_CELL_COUNT, TOTAL_CELLS } = BOARD;
 
     if (r.IsKeyPressed(r.KEY_R)) {
-        mapper(BOARD, resetBoard);
-        layMines(BOARD, MINE_COUNT);
-        mapper(BOARD, minesCounter);
+        mapper(BOARD.GRID, resetBoard);
+        layMines(BOARD);
+        mapper(BOARD.GRID, minesCounter);
 
         GAME_STATE.isOver = false;
+        GAME_STATE.isWon = false;
+    }
+
+    if (TOTAL_CELLS === MINE_COUNT + REVEAL_CELL_COUNT) {
+        GAME_STATE.isWon = true;
+        return;
     }
 
     if (GAME_STATE.isOver) {
@@ -231,21 +250,30 @@ const update = (world) => {
         return;
     }
 
-    revealCells(C_INDEX, BOARD);
+    revealCells(BOARD, C_INDEX);
 };
 
 const draw = (world) => {
-    const { BOARD, CELL_SIZE, GAME_STATE } = world;
+    const {
+        BOARD: { GRID },
+        CELL_SIZE,
+        GAME_STATE,
+    } = world;
 
     r.BeginDrawing();
     r.ClearBackground(r.WHITE);
 
-    drawBoard(BOARD, CELL_SIZE);
+    drawBoard(GRID, CELL_SIZE);
 
     if (GAME_STATE.isOver) {
         r.DrawText("GAME OVER", 80, 150, 60, r.ORANGE);
         r.DrawText("Press R to Restart", 140, 230, 30, r.LIME);
-        mapper(BOARD, revealMine);
+        mapper(GRID, revealMine);
+    }
+
+    if (GAME_STATE.isWon) {
+        r.DrawText("YOU WON!!!", 80, 150, 60, r.ORANGE);
+        r.DrawText("Press R to Restart", 140, 230, 30, r.LIME);
     }
 
     r.EndDrawing();
