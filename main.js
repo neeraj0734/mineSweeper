@@ -71,11 +71,13 @@ const countNearbyMines = (BOARD) => {
             if (!BOARD[row][col].isMine) {
                 const neighbors = getNeighbors({ x: row, y: col }, ROWS, COLS);
                 let minecount = 0;
+
                 for (const n of neighbors) {
                     if (BOARD[n.x][n.y].isMine) {
                         minecount++;
                     }
                 }
+
                 BOARD[row][col].value = minecount;
             }
         }
@@ -90,7 +92,7 @@ const setup = () => {
     const COLS = 9;
     const MINE_COUNT = 10;
     const CELL_SIZE = 50;
-    const GAME_STATE = { isOver: false };
+    const GAME_STATE = { isOver: false, isWon: false };
 
     const BOARD = createBoard(ROWS, COLS);
     layMines(BOARD, MINE_COUNT);
@@ -104,65 +106,72 @@ const setup = () => {
 };
 
 const drawBoard = (BOARD, CELL_SIZE) => {
-    const ROWS = BOARD.length;
-    const COLS = BOARD[0].length;
     const GAP = 4;
-    const textOffset = 16;
 
-    for (let row = 0; row < ROWS; row++) {
-        for (let col = 0; col < COLS; col++) {
-            let color = r.DARKGRAY;
+    for (let row = 0; row < BOARD.length; row++) {
+        for (let col = 0; col < BOARD[0].length; col++) {
             const CELL = BOARD[row][col];
+            const SIZE = CELL_SIZE - GAP;
+            const x = row * CELL_SIZE + GAP;
+            const y = col * CELL_SIZE + GAP;
 
-            r.DrawText(
-                `${CELL.value}`,
-                row * CELL_SIZE + textOffset,
-                col * CELL_SIZE + textOffset,
-                30,
-                r.BLUE,
-            );
-
-            if (!CELL.isRevealed) {
-                r.DrawRectangle(
-                    row * CELL_SIZE + GAP,
-                    col * CELL_SIZE + GAP,
-                    CELL_SIZE - GAP,
-                    CELL_SIZE - GAP,
-                    color,
-                );
+            if (CELL.isRevealed) {
+                r.DrawRectangle(x, y, SIZE, SIZE, r.LIGHTGRAY);
+                if (CELL.value > 0) {
+                    r.DrawText(`${CELL.value}`, x + 12, y + 12, 30, r.BLUE);
+                }
+            } else {
+                r.DrawRectangle(x, y, SIZE, SIZE, r.DARKGRAY);
             }
         }
     }
 };
 
-const getCellNumber = (CELL_SIZE) => {
+const getCellNumber = (CELL_SIZE, ROWS, COLS) => {
     const mousePos = r.GetMousePosition();
     const x = Math.ceil(mousePos.x / CELL_SIZE);
     const y = Math.ceil(mousePos.y / CELL_SIZE);
+
+    if (x < 0 || y < 0 || x > ROWS || y > COLS) return null;
 
     return { x, y };
 };
 
 const revealMines = (BOARD, CELL_SIZE) => {
-    const ROWS = BOARD.length;
-    const COLS = BOARD[0].length;
     const GAP = 4;
 
-    for (let row = 0; row < ROWS; row++) {
-        for (let col = 0; col < COLS; col++) {
+    for (let row = 0; row < BOARD.length; row++) {
+        for (let col = 0; col < BOARD[0].length; col++) {
             const CELL = BOARD[row][col];
+            const x = row * CELL_SIZE + GAP;
+            const y = col * CELL_SIZE + GAP;
+            const SIZE = CELL_SIZE - GAP;
 
             if (CELL.isMine) {
-                r.DrawRectangle(
-                    row * CELL_SIZE + GAP,
-                    col * CELL_SIZE + GAP,
-                    CELL_SIZE - GAP,
-                    CELL_SIZE - GAP,
-                    r.RED,
-                );
+                r.DrawRectangle(x, y, SIZE, SIZE, r.RED);
             }
         }
     }
+};
+
+const revealCells = (CI, BOARD) => {
+    const CELL = BOARD[CI.x][CI.y];
+    const ROWS = BOARD.length;
+    const COLS = BOARD[0].length;
+
+    if (CELL.isRevealed) return;
+
+    CELL.isRevealed = true;
+
+    if (CELL.value !== 0) return;
+
+    const neighbors = getNeighbors(CI, ROWS, COLS);
+
+    for (const neighbor of neighbors) {
+        revealCells(neighbor, BOARD);
+    }
+
+    return;
 };
 
 const update = (world) => {
@@ -174,25 +183,21 @@ const update = (world) => {
         return;
     }
 
-    if (r.IsMouseButtonPressed(r.MOUSE_BUTTON_LEFT)) {
-        const cellNumber = getCellNumber(CELL_SIZE);
-        const CELL = BOARD[cellNumber.x - 1][cellNumber.y - 1];
-        const C_INDEX = { x: cellNumber.x - 1, y: cellNumber.y - 1 };
+    if (!r.IsMouseButtonPressed(r.MOUSE_BUTTON_LEFT)) return;
 
-        const neighbors = getNeighbors(C_INDEX, ROWS, COLS);
-        console.log(neighbors);
+    const cellNumber = getCellNumber(CELL_SIZE, ROWS, COLS);
 
-        for (const neighbor of neighbors) {
-            if (!BOARD[neighbor.x][neighbor.y].isMine) {
-                BOARD[neighbor.x][neighbor.y].isRevealed = true;
-            }
-            CELL.isRevealed = true;
-        }
+    if (cellNumber === null) return;
 
-        if (CELL.isMine) {
-            GAME_STATE.isOver = true;
-        }
+    const CELL = BOARD[cellNumber.x - 1][cellNumber.y - 1];
+    const C_INDEX = { x: cellNumber.x - 1, y: cellNumber.y - 1 };
+
+    if (CELL.isMine) {
+        GAME_STATE.isOver = true;
+        return;
     }
+
+    revealCells(C_INDEX, BOARD);
 };
 
 const draw = (world) => {
