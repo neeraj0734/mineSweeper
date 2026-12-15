@@ -37,15 +37,15 @@ function minesCounter(BOARD, C_INDEX) {
 const mapper = (BOARD, CELL_SIZE, func) => {
     const ROWS = BOARD.length;
     const COLS = BOARD[0].length;
-    const GAP = 4;
+    // const GAP = 4;
 
     for (let row = 0; row < ROWS; row++) {
         for (let col = 0; col < COLS; col++) {
             const C_INDX = { x: row, y: col };
-            const CELL = BOARD[row][col];
-            const SIZE = CELL_SIZE - GAP;
-            const x = row * CELL_SIZE + GAP;
-            const y = col * CELL_SIZE + GAP;
+            // const CELL = BOARD[row][col];
+            // const SIZE = CELL_SIZE - GAP;
+            // const x = row * CELL_SIZE + GAP;
+            // const y = col * CELL_SIZE + GAP;
 
             func(BOARD, C_INDX);
         }
@@ -99,20 +99,6 @@ const getNeighbors = (current, ROWS, COLS) => {
     return neighbors;
 };
 
-// const countNearbyMines = (BOARD) => {
-//     const ROWS = BOARD.length;
-//     const COLS = BOARD[0].length;
-
-//     for (let row = 0; row < ROWS; row++) {
-//         for (let col = 0; col < COLS; col++) {
-//             // const CELL = BOARD[row][col];
-//             const C_INDX = { x: row, y: col };
-
-//             minesCounter(C_INDX, BOARD);
-//         }
-//     }
-// };
-
 const setup = () => {
     const WINDOW = { WIDTH: 500, HEIGHT: 500, TITLE: "MINE-SWEEPER", FPS: 60 };
     const ROWS = 9;
@@ -124,7 +110,6 @@ const setup = () => {
     const BOARD = createBoard(ROWS, COLS);
     layMines(BOARD, MINE_COUNT);
 
-    // countNearbyMines(BOARD);
     mapper(BOARD, CELL_SIZE, minesCounter);
 
     r.SetTraceLogLevel(r.LOG_NONE);
@@ -149,6 +134,9 @@ const drawBoard = (BOARD, CELL_SIZE) => {
                 if (CELL.value > 0) {
                     r.DrawText(`${CELL.value}`, x + 12, y + 12, 30, r.BLUE);
                 }
+                if (CELL.isMine) {
+                    r.DrawRectangle(x, y, SIZE, SIZE, r.RED);
+                }
             } else {
                 r.DrawRectangle(x, y, SIZE, SIZE, r.DARKGRAY);
             }
@@ -156,35 +144,34 @@ const drawBoard = (BOARD, CELL_SIZE) => {
     }
 };
 
-const getCellNumber = (CELL_SIZE, ROWS, COLS) => {
+const isValidClick = (cellNumber, ROWS, COLS) => {
+    const { x, y } = cellNumber;
+
+    const leftBoundCheck = x > 0 && y > 0;
+    const rightBoundCheck = x <= ROWS && y <= COLS;
+
+    return leftBoundCheck && rightBoundCheck;
+};
+
+const getCellNumber = (CELL_SIZE) => {
     const mousePos = r.GetMousePosition();
     const x = Math.ceil(mousePos.x / CELL_SIZE);
     const y = Math.ceil(mousePos.y / CELL_SIZE);
+    const cellNumber = { x, y };
 
-    if (x < 0 || y < 0 || x > ROWS || y > COLS) return null;
-
-    return { x, y };
+    return cellNumber;
 };
 
-const revealMines = (BOARD, CELL_SIZE) => {
-    const GAP = 4;
+const revealMine = (BOARD, C_INDEX) => {
+    const CELL = BOARD[C_INDEX.x][C_INDEX.y];
 
-    for (let row = 0; row < BOARD.length; row++) {
-        for (let col = 0; col < BOARD[0].length; col++) {
-            const CELL = BOARD[row][col];
-            const x = row * CELL_SIZE + GAP;
-            const y = col * CELL_SIZE + GAP;
-            const SIZE = CELL_SIZE - GAP;
-
-            if (CELL.isMine) {
-                r.DrawRectangle(x, y, SIZE, SIZE, r.RED);
-            }
-        }
+    if (CELL.isMine) {
+        CELL.isRevealed = true;
     }
 };
 
-const revealCells = (CI, BOARD) => {
-    const CELL = BOARD[CI.x][CI.y];
+const revealCells = (C_INDEX, BOARD) => {
+    const CELL = BOARD[C_INDEX.x][C_INDEX.y];
     const ROWS = BOARD.length;
     const COLS = BOARD[0].length;
 
@@ -194,7 +181,7 @@ const revealCells = (CI, BOARD) => {
 
     if (CELL.value !== 0) return;
 
-    const neighbors = getNeighbors(CI, ROWS, COLS);
+    const neighbors = getNeighbors(C_INDEX, ROWS, COLS);
 
     for (const neighbor of neighbors) {
         revealCells(neighbor, BOARD);
@@ -203,23 +190,32 @@ const revealCells = (CI, BOARD) => {
     return;
 };
 
-const update = (world) => {
-    const { BOARD, CELL_SIZE, GAME_STATE } = world;
+const handleCellClick = (BOARD, CELL_SIZE) => {
     const ROWS = BOARD.length;
     const COLS = BOARD[0].length;
+
+    if (!r.IsMouseButtonPressed(r.MOUSE_BUTTON_LEFT)) return {};
+
+    const cellNumber = getCellNumber(CELL_SIZE, ROWS, COLS);
+
+    if (!isValidClick(cellNumber, ROWS, COLS)) return {};
+
+    const CELL = BOARD[cellNumber.x - 1][cellNumber.y - 1];
+    const C_INDEX = { x: cellNumber.x - 1, y: cellNumber.y - 1 };
+
+    return { CELL, C_INDEX };
+};
+
+const update = (world) => {
+    const { BOARD, CELL_SIZE, GAME_STATE } = world;
 
     if (GAME_STATE.isOver) {
         return;
     }
 
-    if (!r.IsMouseButtonPressed(r.MOUSE_BUTTON_LEFT)) return;
+    const { CELL, C_INDEX } = handleCellClick(BOARD, CELL_SIZE);
 
-    const cellNumber = getCellNumber(CELL_SIZE, ROWS, COLS);
-
-    if (cellNumber === null) return;
-
-    const CELL = BOARD[cellNumber.x - 1][cellNumber.y - 1];
-    const C_INDEX = { x: cellNumber.x - 1, y: cellNumber.y - 1 };
+    if (CELL === undefined || C_INDEX === undefined) return;
 
     if (CELL.isMine) {
         GAME_STATE.isOver = true;
@@ -238,7 +234,7 @@ const draw = (world) => {
     drawBoard(BOARD, CELL_SIZE);
 
     if (GAME_STATE.isOver) {
-        revealMines(BOARD, CELL_SIZE);
+        mapper(BOARD, CELL_SIZE, revealMine);
     }
 
     r.EndDrawing();
