@@ -104,8 +104,8 @@ const getNeighbors = (current, ROWS, COLS) => {
 
 const setup = () => {
     const WINDOW = { WIDTH: 600, HEIGHT: 600, TITLE: "MINE-SWEEPER", FPS: 60 };
-    const ROWS = 4;
-    const COLS = 4;
+    const ROWS = 10;
+    const COLS = 10;
     const MINE_COUNT = 1;
     const CELL_SIZE = 50;
     const GAME_STATE = { isOver: false, isWon: false };
@@ -124,7 +124,7 @@ const setup = () => {
     r.InitWindow(WINDOW.WIDTH, WINDOW.HEIGHT, WINDOW.TITLE);
     r.SetTargetFPS(WINDOW.FPS);
 
-    return { WINDOW, BOARD, CELL_SIZE, MINE_COUNT, GAME_STATE };
+    return { WINDOW, BOARD, CELL_SIZE, GAME_STATE };
 };
 
 const drawBoard = (GRID, CELL_SIZE) => {
@@ -136,17 +136,18 @@ const drawBoard = (GRID, CELL_SIZE) => {
             const SIZE = CELL_SIZE - GAP;
             const x = row * CELL_SIZE + GAP;
             const y = col * CELL_SIZE + GAP;
+            const rect = { x, y, width: SIZE, height: SIZE };
 
             if (CELL.isRevealed) {
-                r.DrawRectangle(x, y, SIZE, SIZE, r.LIGHTGRAY);
+                r.DrawRectangleRounded(rect, 0.15, 20, r.LIGHTGRAY);
                 if (CELL.value > 0) {
                     r.DrawText(`${CELL.value}`, x + 12, y + 12, 30, r.BLUE);
                 }
                 if (CELL.isMine) {
-                    r.DrawRectangle(x, y, SIZE, SIZE, r.RED);
+                    r.DrawRectangleRounded(rect, 0.15, 20, r.RED);
                 }
             } else {
-                r.DrawRectangle(x, y, SIZE, SIZE, r.DARKGRAY);
+                r.DrawRectangleRounded(rect, 0.15, 20, r.DARKGRAY);
             }
         }
     }
@@ -223,18 +224,18 @@ const update = (world) => {
     const { BOARD, CELL_SIZE, GAME_STATE } = world;
     const { MINE_COUNT, REVEAL_CELL_COUNT, TOTAL_CELLS } = BOARD;
 
+    if (TOTAL_CELLS === MINE_COUNT + REVEAL_CELL_COUNT) {
+        GAME_STATE.isWon = true;
+    }
+
     if (r.IsKeyPressed(r.KEY_R)) {
         mapper(BOARD.GRID, resetBoard);
         layMines(BOARD);
         mapper(BOARD.GRID, minesCounter);
 
-        GAME_STATE.isOver = false;
         GAME_STATE.isWon = false;
-    }
-
-    if (TOTAL_CELLS === MINE_COUNT + REVEAL_CELL_COUNT) {
-        GAME_STATE.isWon = true;
-        return;
+        GAME_STATE.isOver = false;
+        BOARD.REVEAL_CELL_COUNT = 0;
     }
 
     if (GAME_STATE.isOver) {
@@ -265,15 +266,15 @@ const draw = (world) => {
 
     drawBoard(GRID, CELL_SIZE);
 
-    if (GAME_STATE.isOver) {
+    if (GAME_STATE.isOver && !GAME_STATE.isWon) {
         r.DrawText("GAME OVER", 80, 150, 60, r.ORANGE);
         r.DrawText("Press R to Restart", 140, 230, 30, r.LIME);
         mapper(GRID, revealMine);
     }
 
     if (GAME_STATE.isWon) {
-        r.DrawText("YOU WON!!!", 80, 150, 60, r.ORANGE);
-        r.DrawText("Press R to Restart", 140, 230, 30, r.LIME);
+        r.DrawText("YOU WON !!!", 120, 250, 60, r.ORANGE);
+        r.DrawText("Press R to Restart", 140, 300, 30, r.LIME);
     }
 
     r.EndDrawing();
