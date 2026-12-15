@@ -34,22 +34,23 @@ function minesCounter(BOARD, C_INDEX) {
     }
 }
 
-const mapper = (BOARD, CELL_SIZE, func) => {
+const mapper = (BOARD, func) => {
     const ROWS = BOARD.length;
     const COLS = BOARD[0].length;
-    // const GAP = 4;
 
     for (let row = 0; row < ROWS; row++) {
         for (let col = 0; col < COLS; col++) {
             const C_INDX = { x: row, y: col };
-            // const CELL = BOARD[row][col];
-            // const SIZE = CELL_SIZE - GAP;
-            // const x = row * CELL_SIZE + GAP;
-            // const y = col * CELL_SIZE + GAP;
 
             func(BOARD, C_INDX);
         }
     }
+};
+
+const resetBoard = (BOARD, C_INDEX) => {
+    const CELL = BOARD[C_INDEX.x][C_INDEX.y];
+    CELL.isRevealed = false;
+    CELL.isMine = false;
 };
 
 const layMines = (BOARD, MINE_COUNT) => {
@@ -110,13 +111,13 @@ const setup = () => {
     const BOARD = createBoard(ROWS, COLS);
     layMines(BOARD, MINE_COUNT);
 
-    mapper(BOARD, CELL_SIZE, minesCounter);
+    mapper(BOARD, minesCounter);
 
     r.SetTraceLogLevel(r.LOG_NONE);
     r.InitWindow(WINDOW.WIDTH, WINDOW.HEIGHT, WINDOW.TITLE);
     r.SetTargetFPS(WINDOW.FPS);
 
-    return { WINDOW, BOARD, CELL_SIZE, GAME_STATE };
+    return { WINDOW, BOARD, CELL_SIZE, MINE_COUNT, GAME_STATE };
 };
 
 const drawBoard = (BOARD, CELL_SIZE) => {
@@ -207,7 +208,15 @@ const handleCellClick = (BOARD, CELL_SIZE) => {
 };
 
 const update = (world) => {
-    const { BOARD, CELL_SIZE, GAME_STATE } = world;
+    const { BOARD, CELL_SIZE, GAME_STATE, MINE_COUNT } = world;
+
+    if (r.IsKeyPressed(r.KEY_R)) {
+        mapper(BOARD, resetBoard);
+        layMines(BOARD, MINE_COUNT);
+        mapper(BOARD, minesCounter);
+
+        GAME_STATE.isOver = false;
+    }
 
     if (GAME_STATE.isOver) {
         return;
@@ -234,7 +243,9 @@ const draw = (world) => {
     drawBoard(BOARD, CELL_SIZE);
 
     if (GAME_STATE.isOver) {
-        mapper(BOARD, CELL_SIZE, revealMine);
+        r.DrawText("GAME OVER", 80, 150, 60, r.ORANGE);
+        r.DrawText("Press R to Restart", 140, 230, 30, r.LIME);
+        mapper(BOARD, revealMine);
     }
 
     r.EndDrawing();
