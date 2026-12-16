@@ -16,36 +16,36 @@ const getMineLocation = (rows, cols) => {
     return { x, y };
 };
 
-const countMines = (GRID, currIndex) => {
-    const ROWS = GRID.length;
-    const COLS = GRID[0].length;
-    const CELL = GRID[currIndex.x][currIndex.y];
+const countMines = (grid, currIndex) => {
+    const ROWS = grid.length;
+    const COLS = grid[0].length;
+    const CELL = grid[currIndex.x][currIndex.y];
 
     if (!CELL.isMine) {
         CELL.value = getNeighbors(currIndex, ROWS, COLS).filter(
-            (n) => GRID[n.x][n.y].isMine,
+            (n) => grid[n.x][n.y].isMine,
         ).length;
     }
 };
 
-const layMines = (BOARD) => {
-    const { GRID, MINE_COUNT } = BOARD;
+const layMines = (board) => {
+    const { grid, MINE_COUNT } = board;
 
-    const ROWS = GRID.length;
-    const COLS = GRID[0].length;
+    const ROWS = grid.length;
+    const COLS = grid[0].length;
     let totalMines = MINE_COUNT;
 
     while (totalMines > 0) {
         const loc = getMineLocation(ROWS, COLS);
-        if (!GRID[loc.x][loc.y].isMine) {
-            GRID[loc.x][loc.y].isMine = true;
+        if (!grid[loc.x][loc.y].isMine) {
+            grid[loc.x][loc.y].isMine = true;
             totalMines--;
         }
     }
 };
 
-const revealMine = (GRID, currIndex) => {
-    const cell = GRID[currIndex.x][currIndex.y];
+const revealMine = (grid, currIndex) => {
+    const cell = grid[currIndex.x][currIndex.y];
 
     if (cell.isMine) {
         cell.isRevealed = true;

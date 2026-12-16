@@ -2,57 +2,81 @@ const r = require("raylib");
 const b = require("./board");
 const m = require("./mine");
 
-const twoDMap = (GRID, mapper) => {
-    const ROWS = GRID.length;
-    const COLS = GRID[0].length;
+const twoDMap = (grid, mapper) => {
+    const ROWS = grid.length;
+    const COLS = grid[0].length;
 
     for (let row = 0; row < ROWS; row++) {
         for (let col = 0; col < COLS; col++) {
             const C_INDX = { x: row, y: col };
 
-            mapper(GRID, C_INDX);
+            mapper(grid, C_INDX);
         }
     }
 };
 
 const setup = () => {
-    const WINDOW = { WIDTH: 600, HEIGHT: 600, TITLE: "MINE-SWEEPER", FPS: 60 };
+    const window = { WIDTH: 600, HEIGHT: 600, TITLE: "MINE-SWEEPER", FPS: 60 };
     const ROWS = 10;
     const COLS = 10;
     const MINE_COUNT = 20;
     const CELL_SIZE = 50;
-    const GAME = {
+    const game = {
         STATES: { WIN: 1, LOSE: 2, PLAYING: 3 },
-        current: 3,
+        state: 3,
     };
 
-    const BOARD = b.createBoard(ROWS, COLS);
+    const board = b.createBoard(ROWS, COLS);
 
-    BOARD.MINE_COUNT = MINE_COUNT;
-    BOARD.TOTAL_CELLS = ROWS * COLS;
-    BOARD.revealedCellCount = 0;
-    BOARD.remainingCells = BOARD.TOTAL_CELLS - MINE_COUNT;
+    board.MINE_COUNT = MINE_COUNT;
+    board.TOTAL_CELLS = ROWS * COLS;
+    board.revealedCellCount = 0;
+    board.remainingCells = board.TOTAL_CELLS - MINE_COUNT;
 
-    m.layMines(BOARD);
+    m.layMines(board);
 
-    twoDMap(BOARD.GRID, m.countMines);
+    twoDMap(board.grid, m.countMines);
 
     r.SetTraceLogLevel(r.LOG_NONE);
-    r.InitWindow(WINDOW.WIDTH, WINDOW.HEIGHT, WINDOW.TITLE);
-    r.SetTargetFPS(WINDOW.FPS);
+    r.InitWindow(window.WIDTH, window.HEIGHT, window.TITLE);
+    r.SetTargetFPS(window.FPS);
 
     const texture = r.LoadTexture("./mine.png");
 
-    return { WINDOW, BOARD, CELL_SIZE, GAME, texture };
+    return { window, board, CELL_SIZE, game, texture };
 };
 
-const restartGame = (BOARD, GAME) => {
-    twoDMap(BOARD.GRID, b.resetBoard);
-    m.layMines(BOARD);
-    twoDMap(BOARD.GRID, m.countMines);
+const restartGame = (board, game) => {
+    twoDMap(board.grid, b.resetBoard);
+    m.layMines(board);
+    twoDMap(board.grid, m.countMines);
 
-    GAME.current = GAME.STATES.PLAYING;
-    BOARD.revealedCellCount = 0;
+    game.state = game.STATES.PLAYING;
+    board.revealedCellCount = 0;
+    b.updateSafeCellsCount(board);
+};
+
+const handleMouseClick = (board, CELL_SIZE, game) => {
+    const { grid } = board;
+    const ROWS = grid.length;
+    const COLS = grid[0].length;
+    const { LOSE } = game.STATES;
+
+    const cellNumber = b.getCellNumber(CELL_SIZE);
+
+    if (!b.isValidClick(cellNumber, ROWS, COLS)) return;
+
+    const cell = grid[cellNumber.x][cellNumber.y];
+
+    if (!cell) return;
+
+    if (cell.isMine) {
+        game.state = LOSE;
+        return;
+    }
+
+    b.revealCells(board, cellNumber);
+    b.updateSafeCellsCount(board);
 };
 
 const displayGameOver = () => {
@@ -66,42 +90,32 @@ const displayGameWon = () => {
 };
 
 const update = (world) => {
-    const { BOARD, CELL_SIZE, GAME } = world;
-    const { MINE_COUNT, revealedCellCount, TOTAL_CELLS } = BOARD;
+    const { board, CELL_SIZE, game } = world;
+    const { MINE_COUNT, revealedCellCount, TOTAL_CELLS } = board;
+    const { WIN, LOSE } = game.STATES;
 
     if (TOTAL_CELLS === MINE_COUNT + revealedCellCount) {
-        GAME.current = GAME.STATES.WIN;
+        game.state = WIN;
     }
 
-    if (r.IsKeyPressed(r.KEY_R) && GAME.current === GAME.STATES.LOSE)
-        restartGame(BOARD, GAME);
+    if (r.IsKeyPressed(r.KEY_R) && game.state === LOSE)
+        restartGame(board, game);
 
-    if (GAME.current === GAME.STATES.LOSE) {
-        twoDMap(BOARD.GRID, m.revealMine);
+    if (game.state === LOSE) {
+        twoDMap(board.grid, m.revealMine);
         return;
     }
 
     if (r.IsMouseButtonPressed(r.MOUSE_BUTTON_LEFT)) {
-        const cellNumber = b.getCellNumber(CELL_SIZE);
-        const { cell, currIndex } = b.handleCellClick(BOARD, cellNumber);
-
-        if (!cell || !currIndex) return;
-
-        if (cell.isMine) {
-            GAME.current = GAME.STATES.LOSE;
-            return;
-        }
-
-        b.revealCells(BOARD, currIndex);
-        b.updateSafeCellsCount(BOARD);
+        handleMouseClick(board, CELL_SIZE, game);
     }
 };
 
 const draw = (world) => {
     const {
-        BOARD: { GRID, remainingCells },
+        board: { grid, remainingCells },
         CELL_SIZE,
-        GAME,
+        game,
     } = world;
 
     const target = world.texture;
@@ -109,21 +123,21 @@ const draw = (world) => {
     r.BeginDrawing();
     r.ClearBackground(r.WHITE);
 
-    b.drawBoard(GRID, CELL_SIZE, target);
+    b.drawBoard(grid, CELL_SIZE, target);
 
     r.DrawText(
         `Rem :\n ${remainingCells}`,
-        GRID.length * CELL_SIZE + 20,
+        grid.length * CELL_SIZE + 20,
         50,
         28,
         r.BLACK,
     );
 
-    if (GAME.current === GAME.STATES.LOSE) {
+    if (game.state === game.STATES.LOSE) {
         displayGameOver();
     }
 
-    if (GAME.current === GAME.STATES.WIN) {
+    if (game.state === game.STATES.WIN) {
         displayGameWon();
     }
 
