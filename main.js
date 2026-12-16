@@ -29,8 +29,9 @@ const setup = () => {
     const BOARD = b.createBoard(ROWS, COLS);
 
     BOARD.MINE_COUNT = MINE_COUNT;
-    BOARD.revealedCellCount = 0;
     BOARD.TOTAL_CELLS = ROWS * COLS;
+    BOARD.revealedCellCount = 0;
+    BOARD.remainingCells = BOARD.TOTAL_CELLS - MINE_COUNT;
 
     m.layMines(BOARD);
 
@@ -54,6 +55,16 @@ const restartGame = (BOARD, GAME) => {
     BOARD.revealedCellCount = 0;
 };
 
+const displayGameOver = () => {
+    r.DrawText("GAME OVER", 80, 150, 60, r.ORANGE);
+    r.DrawText("Press R to Restart", 140, 230, 30, r.LIME);
+};
+
+const displayGameWon = () => {
+    r.DrawText("YOU WON !!!", 120, 250, 60, r.ORANGE);
+    r.DrawText("Press R to Restart", 140, 300, 30, r.LIME);
+};
+
 const update = (world) => {
     const { BOARD, CELL_SIZE, GAME } = world;
     const { MINE_COUNT, revealedCellCount, TOTAL_CELLS } = BOARD;
@@ -66,6 +77,7 @@ const update = (world) => {
         restartGame(BOARD, GAME);
 
     if (GAME.current === GAME.STATES.LOSE) {
+        twoDMap(BOARD.GRID, m.revealMine);
         return;
     }
 
@@ -81,12 +93,13 @@ const update = (world) => {
         }
 
         b.revealCells(BOARD, currIndex);
+        b.updateSafeCellsCount(BOARD);
     }
 };
 
 const draw = (world) => {
     const {
-        BOARD: { GRID },
+        BOARD: { GRID, remainingCells },
         CELL_SIZE,
         GAME,
     } = world;
@@ -98,15 +111,20 @@ const draw = (world) => {
 
     b.drawBoard(GRID, CELL_SIZE, target);
 
+    r.DrawText(
+        `Rem :\n ${remainingCells}`,
+        GRID.length * CELL_SIZE + 20,
+        50,
+        28,
+        r.BLACK,
+    );
+
     if (GAME.current === GAME.STATES.LOSE) {
-        r.DrawText("GAME OVER", 80, 150, 60, r.ORANGE);
-        r.DrawText("Press R to Restart", 140, 230, 30, r.LIME);
-        twoDMap(GRID, m.revealMine);
+        displayGameOver();
     }
 
     if (GAME.current === GAME.STATES.WIN) {
-        r.DrawText("YOU WON !!!", 120, 250, 60, r.ORANGE);
-        r.DrawText("Press R to Restart", 140, 300, 30, r.LIME);
+        displayGameWon();
     }
 
     r.EndDrawing();

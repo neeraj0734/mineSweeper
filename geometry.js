@@ -17,12 +17,7 @@ const getNeighbors = (current, ROWS, COLS) => {
         topRight,
         bottomLeft,
         bottomRight,
-    ].filter((ele) => {
-        if (ele.x < 0 || ele.y < 0 || ele.x > ROWS - 1 || ele.y > COLS - 1) {
-            return;
-        }
-        return ele;
-    });
+    ].filter((ele) => ele.x >= 0 && ele.y >= 0 && ele.x < ROWS && ele.y < COLS);
 
     return neighbors;
 };

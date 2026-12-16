@@ -22,16 +22,9 @@ const countMines = (GRID, currIndex) => {
     const CELL = GRID[currIndex.x][currIndex.y];
 
     if (!CELL.isMine) {
-        const neighbors = getNeighbors(currIndex, ROWS, COLS);
-        let mineCount = 0;
-
-        for (const n of neighbors) {
-            if (GRID[n.x][n.y].isMine) {
-                mineCount++;
-            }
-        }
-
-        CELL.value = mineCount;
+        CELL.value = getNeighbors(currIndex, ROWS, COLS).filter(
+            (n) => GRID[n.x][n.y].isMine,
+        ).length;
     }
 };
 
@@ -44,13 +37,10 @@ const layMines = (BOARD) => {
 
     while (totalMines > 0) {
         const loc = getMineLocation(ROWS, COLS);
-        if (GRID[loc.x][loc.y].isMine) {
-            totalMines++;
-        } else {
+        if (!GRID[loc.x][loc.y].isMine) {
             GRID[loc.x][loc.y].isMine = true;
+            totalMines--;
         }
-
-        totalMines--;
     }
 };
 

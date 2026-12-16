@@ -96,6 +96,11 @@ const handleCellClick = (BOARD, cellNumber) => {
     return { cell, currIndex };
 };
 
+const updateSafeCellsCount = (BOARD) => {
+    const { MINE_COUNT, revealedCellCount, TOTAL_CELLS } = BOARD;
+    BOARD.remainingCells = TOTAL_CELLS - MINE_COUNT - revealedCellCount;
+};
+
 module.exports = {
     createBoard,
     resetBoard,
@@ -103,4 +108,5 @@ module.exports = {
     revealCells,
     handleCellClick,
     getCellNumber,
+    updateSafeCellsCount,
 };
